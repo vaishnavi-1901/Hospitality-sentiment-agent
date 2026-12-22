@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospitality AI Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #020617;
+            color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, rgba(56, 189, 248, 0.12), transparent 32%),
+                        linear-gradient(180deg, #020617 0%, #020617 100%);
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 24px;
+            backdrop-filter: blur(12px);
+            background: rgba(8, 21, 34, 0.95);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        .navbar h1 {
+            font-size: 1.4rem;
+            margin: 0;
+            letter-spacing: 0.02em;
+        }
+
+        .navbar a {
+            color: #38bdf8;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .header-panel {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .header-panel .tagline {
+            max-width: 740px;
+        }
+
+        .header-panel h2 {
+            margin: 0 0 10px 0;
+            font-size: 2rem;
+            line-height: 1.1;
+        }
+
+        .header-panel p {
+            margin: 0;
+            color: #94a3b8;
+        }
+
+        .filter-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .filter-box select {
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            background: rgba(15, 23, 42, 0.95);
+            color: #e2e8f0;
+            cursor: pointer;
+        }
+
+        .grid {
+            display: grid;
+            gap: 18px;
+        }
+
+        .kpi-grid {
+            grid-template-columns: repeat(3, minmax(180px, 1fr));
+            display: grid;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(240px, 1fr));
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .card, .panel {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.08);
+            border-radius: 20px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.25);
+            padding: 22px;
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .card:hover, .panel:hover {
+            transform: translateY(-3px);
+            border-color: rgba(56, 189, 248, 0.45);
+            box-shadow: 0 28px 72px rgba(34, 197, 94, 0.18);
+        }
+
+        .card h3,
+        .panel h3 {
+            margin: 0 0 14px;
+            font-size: 1.05rem;
+        }
+
+        .kpi-card {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: left;
+        }
+
+        .kpi-card p {
+            margin: 0;
+            color: #94a3b8;
+        }
+
+        .kpi-card h2 {
+            margin: 0;
+            font-size: 2.2rem;
+        }
+
+        .kpi-card span {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: #22c55e;
+        }
+
+        .alert-card {
+            background: linear-gradient(180deg, rgba(220, 38, 38, 0.12), rgba(15, 23, 42, 0.92));
+            border-color: rgba(248, 113, 113, 0.24);
+        }
+
+        .alert-card p {
+            margin: 0;
+            color: #f8fafc;
+            font-weight: 600;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(260px, 1fr));
+            gap: 18px;
+        }
+
+        .chart-box {
+            min-height: 280px;
+            padding: 18px;
+        }
+
+        .chart-box h3 {
+            margin-bottom: 18px;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 260px !important;
+        }
+
+        .timeline-list {
+            display: grid;
+            gap: 12px;
+            max-height: 300px;
+            overflow: auto;
+            padding-right: 6px;
+        }
+
+        .timeline-event {
+            background: rgba(2, 9, 24, 0.95);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            border-radius: 14px;
+            padding: 14px 16px;
+        }
+
+        .timeline-event time {
+            display: block;
+            color: #94a3b8;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+        }
+
+        .timeline-event p {
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .log-entry {
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            padding: 10px 0;
+            margin-bottom: 10px;
+        }
+
+        .log-entry p {
+            margin: 5px 0;
+        }
+
+        .leaderboard-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 10px;
+        }
+
+        .leaderboard-list li {
+            padding: 12px 14px;
+            background: rgba(8, 16, 32, 0.95);
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(148, 163, 184, 0.08);
+        }
+
+        .small-tag {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 24px;
+            min-width: 100%;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 14px 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            font-size: 0.92rem;
+        }
+
+        .data-table th {
+            background: rgba(15, 23, 42, 0.92);
+            text-align: left;
+            color: #94a3b8;
+        }
+
+        .data-table tbody tr:hover {
+            background: rgba(56, 189, 248, 0.08);
+        }
+
+        .review-history {
+            display: grid;
+            gap: 10px;
+            max-height: 240px;
+            overflow: auto;
+            padding: 14px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            border-radius: 16px;
+        }
+
+        .review-history p {
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            padding: 6px 12px;
+            background: rgba(34, 197, 94, 0.16);
+            color: #22c55e;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 980px) {
+            .chart-grid,
+            .card-grid,
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="navbar">
+    <h1>Hospitality AI Command Center</h1>
+    <a href="/">← Back to Review Analyzer</a>
+</div>
+<div class="container">
+    <div class="header-panel">
+        <div class="tagline">
+            <h2>Smart dashboard for hospitality feedback intelligence</h2>
+            <p>Track sentiment, detect security risks, and generate smart actions in real time.</p>
+        </div>
+        <div class="filter-box">
+            <span class="small-tag">Filter issues:</span>
+            <select id="filter">
+                <option value="All">All</option>
+                <option value="Food">Food</option>
+                <option value="Service">Service</option>
+                <option value="Cleanliness">Cleanliness</option>
+                <option value="Comfort">Comfort</option>
+                <option value="Security">Security</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="card kpi-card">
+            <p>Total Reviews</p>
+            <h2>{{ total }}</h2>
+            <span class="badge">KPI</span>
+        </div>
+        <div class="card kpi-card">
+            <p>Positive Reviews</p>
+            <h2>{{ positive_percent }}%</h2>
+            <span class="badge">Healthy</span>
+        </div>
+        <div class="card kpi-card">
+            <p>Negative Reviews</p>
+            <h2>{{ negative_percent }}%</h2>
+            <span class="badge">Needs Attention</span>
+        </div>
+    </div>
+
+    <div class="card-grid">
+        <div class="card alert-card">
+            <h3>🚨 Critical Alerts</h3>
+            <p>{{ critical_alert }}</p>
+            {% if critical_count %}
+                <p class="small-tag">{{ critical_count }} security reviews require investigation.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h3>🧠 AI Insight</h3>
+            <p>{{ insight }}</p>
+            {% if negative_warning %}
+                <p class="small-tag" style="margin-top:10px; color:#facc15;">{{ negative_warning }}</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h3>🧾 Issue Leaderboard</h3>
+            <ul class="leaderboard-list">
+                {% for issue, count in issue_leaderboard %}
+                    <li><span>{{ issue }}</span><strong>{{ count }}</strong></li>
+                {% else %}
+                    <li>No issues available yet</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="chart-grid">
+        <div class="chart-box">
+            <h3>Donut Chart: Sentiment Mix</h3>
+            <canvas id="pieChart"></canvas>
+        </div>
+        <div class="chart-box">
+            <h3>Bar Chart: Issue Frequency</h3>
+            <canvas id="issueChart"></canvas>
+        </div>
+        <div class="chart-box">
+            <h3>Line Chart: Sentiment Trend</h3>
+            <canvas id="trendChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card-grid">
+        <div class="card">
+            <h3>🕒 Activity Timeline</h3>
+            <div class="timeline-list">
+                {% for item in timeline %}
+                    <div class="timeline-event">
+                        <time>{{ item.time }}</time>
+                        <p><strong>{{ item.issue }}</strong> — {{ item.review }}</p>
+                        <p class="small-tag">Action: {{ item.action }}</p>
+                    </div>
+                {% else %}
+                    <p>No timeline events yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>Review History</h3>
+            <div class="review-history">
+                {% for log in reviews %}
+                    <div class="log-entry">
+                        <p><b>Review:</b> {{ log.review }}</p>
+                        <p><b>Sentiment:</b> {{ log.sentiment }}</p>
+                        <p><b>Issue:</b> {{ log.issue }}</p>
+                        <p><b>Action:</b> {{ log.action }}</p>
+                    </div>
+                {% else %}
+                    <p>No reviews analyzed yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>Compensation Summary</h3>
+            <p>{{ coupons }} coupons issued</p>
+            <p class="small-tag">Based on negative issues and service recovery workflow.</p>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+        <h3>🧠 Agent Activity Log</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Issue</th>
+                    <th>Sentiment</th>
+                    <th>Action</th>
+                    <th>Priority</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in data %}
+                <tr>
+                    <td>{{ r.time }}</td>
+                    <td>{{ r.issue }}</td>
+                    <td>{{ r.sentiment }}</td>
+                    <td>{{ r.action }}</td>
+                    <td>{{ r.priority }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align:center; color:#94a3b8; padding:18px;">No activity logged yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const sentimentData = [{{ positive_percent }}, {{ negative_percent }}];
+    const issueData = {{ issue_counts | tojson | safe }};
+    const trendLabels = {{ trend_labels | tojson | safe }};
+    const positiveTrend = {{ positive_trend | tojson | safe }};
+    const negativeTrend = {{ negative_trend | tojson | safe }};
+
+    new Chart(document.getElementById('pieChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Positive', 'Negative'],
+            datasets: [{
+                data: sentimentData,
+                backgroundColor: ['#22c55e', '#ef4444'],
+                borderWidth: 0,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { labels: { color: '#cbd5e1' } }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('issueChart'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(issueData),
+            datasets: [{
+                label: 'Issue Count',
+                data: Object.values(issueData),
+                backgroundColor: ['#22c55e', '#ef4444', '#3b82f6', '#f59e0b', '#a855f7', '#06b6d4']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
+                y: { ticks: { color: '#cbd5e1' }, grid: { color: 'rgba(148, 163, 184, 0.12)' } }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: trendLabels,
+            datasets: [
+                {
+                    label: 'Positive',
+                    data: positiveTrend,
+                    borderColor: '#22c55e',
+                    backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                    tension: 0.35,
+                    fill: true,
+                    pointRadius: 3
+                },
+                {
+                    label: 'Negative',
+                    data: negativeTrend,
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                    tension: 0.35,
+                    fill: true,
+                    pointRadius: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { labels: { color: '#cbd5e1' } }
+            },
+            scales: {
+                x: { ticks: { color: '#cbd5e1' }, grid: { color: 'rgba(148, 163, 184, 0.12)' } },
+                y: { ticks: { color: '#cbd5e1' }, grid: { color: 'rgba(148, 163, 184, 0.12)' } }
+            }
+        }
+    });
+</script>
+</body>
+</html>

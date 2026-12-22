@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Result</title>
+</head>
+<body style="background:#0f172a; color:white; font-family:sans-serif;">
+
+<div style="width:60%; margin:50px auto; padding:20px; background:#1e293b; border-radius:10px;">
+
+    <h2>⭐ Analysis Result</h2>
+
+    <p><strong>Time:</strong> {{ time }}</p>
+
+    <p style="margin: 12px 0; font-size: 1.05rem; font-weight: 600; color:#38bdf8;">{{ detected_summary }}</p>
+
+    <p><b>Sentiment:</b> 
+        <span style="color:red;">{{sentiment}}</span>
+    </p>
+
+    <p><b>Issue:</b> {{issue}}</p>
+
+    {% if issue == "Security" %}
+    <p style="color:orange;">
+    ⚠️ Verification Required: Please provide proof for further action.
+    </p>
+    {% endif %}
+
+    <p><b>Apology Response:</b> {{ apology | safe }}</p>
+
+    <p><b>Compensation:</b> {{ compensation }}</p>
+
+    <a href="/dashboard" style="
+        display:inline-block;
+        margin-top:20px;
+        padding:10px 20px;
+        background:#38bdf8;
+        color:black;
+        border-radius:8px;
+        text-decoration:none;
+        font-weight:bold;">
+        📊 Go to Dashboard
+    </a>
+
+</div>
+
+</body>
+</html>
